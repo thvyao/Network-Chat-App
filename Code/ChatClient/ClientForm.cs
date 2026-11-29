@@ -135,6 +135,7 @@ namespace ChatClient
             lblOwnUsername.Text = username;
             lblOwnStatus.Text = "Trực tuyến";
             lblOwnStatusDot.ForeColor = Color.FromArgb(52, 168, 83);
+            UpdateSettingsInfo();
 
             AddSystemMessage($"Đã đăng nhập thành công vào máy chủ {serverIP}:{serverPort} với tài khoản '{username}'.");
 
@@ -311,7 +312,18 @@ namespace ChatClient
             pnlOptions.PerformLayout();
 
             chkDarkChat.CheckedChanged += (s, e) => ApplyChatTheme();
+            foreach (Control action in pnlChatActions.Controls)
+                action.Paint += PaintDisabledChatAction;
             ApplyChatTheme();
+        }
+
+        private void PaintDisabledChatAction(object sender, PaintEventArgs e)
+        {
+            var action = (Button)sender;
+            if (action.Enabled || !chkDarkChat.Checked || SystemInformation.HighContrast) return;
+            e.Graphics.Clear(pnlChatHeader.BackColor);
+            TextRenderer.DrawText(e.Graphics, action.Text, action.Font, action.ClientRectangle,
+                Color.Silver, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
 
         private void LayoutThemeOption(object sender, LayoutEventArgs e)
@@ -347,13 +359,15 @@ namespace ChatClient
         }
         private void ApplySettingsTheme(bool dark)
         {
-            Color page = dark ? Color.FromArgb(29, 31, 39) : Color.FromArgb(248, 247, 252);
+            chkNotifications.DarkMode = dark;
+            chkNotificationSound.DarkMode = dark;
+            Color page = dark ? DarkPalette.Canvas : Color.FromArgb(248, 247, 252);
 
-            Color cardColor = dark ? Color.FromArgb(42, 44, 55) : Color.White;
+            Color cardColor = dark ? DarkPalette.Card : Color.White;
 
-            Color titleColor = dark ? Color.WhiteSmoke : Color.FromArgb(45, 24, 90);
+            Color titleColor = dark ? DarkPalette.Text : Color.FromArgb(45, 24, 90);
 
-            Color detailColor = dark ? Color.Gainsboro : Color.FromArgb(76, 36, 140);
+            Color detailColor = dark ? DarkPalette.Detail : Color.FromArgb(76, 36, 140);
 
             foreach (Control panel in new Control[]
             {
@@ -405,17 +419,27 @@ namespace ChatClient
             bool dark = chkDarkChat.Checked;
             ApplySettingsTheme(dark);
 
-            Color canvas = dark ? Color.FromArgb(29, 31, 39) : Color.White;
+            Color canvas = dark ? DarkPalette.Canvas : Color.White;
 
-            Color surface = dark ? Color.FromArgb(42, 44, 55) : Color.FromArgb(248, 247, 252);
+            Color surface = dark ? DarkPalette.Card : Color.FromArgb(248, 247, 252);
 
-            Color ink = dark ? Color.WhiteSmoke : Color.FromArgb(45, 24, 90);
+            Color ink = dark ? DarkPalette.Text : Color.FromArgb(45, 24, 90);
+
+            Color sidebar = dark ? DarkPalette.Card : Color.FromArgb(76, 36, 140);
+            splitContainerMain.Panel1.BackColor = sidebar;
+            splitContainerMain.Panel2.BackColor = canvas;
+            pnlUsersHeader.BackColor = sidebar;
+            pnlUserProfile.BackColor = sidebar;
+            lstUsers.BackColor = sidebar;
+            txtSearch.BackColor = dark ? DarkPalette.Field : Color.FromArgb(240, 238, 248);
+            txtSearch.ForeColor = ink;
+            lstUsers.Invalidate();
 
             pnlChatFlow.BackColor = canvas;
             pnlChatHeader.BackColor = dark ? surface : Color.White;
             pnlInput.BackColor = surface;
 
-            txtMessage.BackColor = dark ? Color.FromArgb(55, 57, 68) : SystemColors.Window;
+            txtMessage.BackColor = dark ? DarkPalette.Field : SystemColors.Window;
             txtMessage.ForeColor = ink;
 
             lblCurrentChat.ForeColor = ink;
@@ -747,6 +771,7 @@ namespace ChatClient
             lblOwnStatus.Text = "Ngoại tuyến";
             lblOwnStatusDot.ForeColor = Color.Gray;
 
+            UpdateSettingsInfo();
             InitUserList();
             SwitchToBroadcast();
 
@@ -1064,7 +1089,9 @@ namespace ChatClient
             UserListItem item = (UserListItem)lstUsers.Items[e.Index];
             bool isSelected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
 
-            Color bgColor = isSelected ? Color.FromArgb(226, 214, 246) : Color.FromArgb(240, 242, 245);
+            bool dark = chkDarkChat.Checked;
+            Color selectedRow = dark ? DarkPalette.Selection : Color.FromArgb(226, 214, 246);
+            Color bgColor = isSelected ? selectedRow : (dark ? DarkPalette.Card : Color.FromArgb(240, 242, 245));
             using (SolidBrush bgBrush = new SolidBrush(bgColor))
             {
                 g.FillRectangle(bgBrush, e.Bounds);
@@ -1100,14 +1127,14 @@ namespace ChatClient
 
             int textX = avatarX + 44;
             using (Font nameFont = new Font("Segoe UI", 9.5f, isSelected ? FontStyle.Bold : FontStyle.Regular))
-            using (SolidBrush textBrush = new SolidBrush(Color.FromArgb(45, 24, 90)))
+            using (SolidBrush textBrush = new SolidBrush(dark ? DarkPalette.Text : Color.FromArgb(45, 24, 90)))
             {
                 string name = item.IsAll ? "Tất cả (Phòng chung)" : item.Username;
                 g.DrawString(name, nameFont, textBrush, textX, e.Bounds.Y + 8);
             }
 
             using (Font subFont = new Font("Segoe UI", 7.5f, FontStyle.Regular))
-            using (SolidBrush subBrush = new SolidBrush(Color.FromArgb(110, 95, 140)))
+            using (SolidBrush subBrush = new SolidBrush(dark ? DarkPalette.Detail : Color.FromArgb(110, 95, 140)))
             {
                 string subText = item.IsAll ? "Kênh thảo luận chung" : "Đang hoạt động";
                 g.DrawString(subText, subFont, subBrush, textX, e.Bounds.Y + 28);
@@ -1398,7 +1425,7 @@ namespace ChatClient
 
             recipients.AddRange(onlineUsers.Keys);
 
-            using (var dlg = new ForwardForm(msg, recipients))
+            using (var dlg = new ForwardForm(msg, recipients, chkDarkChat.Checked))
             {
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                 {
@@ -1460,7 +1487,7 @@ namespace ChatClient
 
         private void ShowEmojiPicker()
         {
-            var picker = new EmojiPickerForm();
+            var picker = new EmojiPickerForm(chkDarkChat.Checked);
             picker.OnEmojiSelected += (emoji) =>
             {
                 InsertEmoji(emoji);
@@ -1505,7 +1532,7 @@ namespace ChatClient
 
         private void pnlChatHeader_Paint(object sender, PaintEventArgs e)
         {
-            using (var pen = new Pen(Color.FromArgb(230, 232, 235), 1))
+            using (var pen = new Pen(chkDarkChat.Checked ? DarkPalette.Field : Color.FromArgb(230, 232, 235), 1))
             {
                 e.Graphics.DrawLine(pen, 0, pnlChatHeader.Height - 1, pnlChatHeader.Width, pnlChatHeader.Height - 1);
             }
@@ -1529,13 +1556,10 @@ namespace ChatClient
             IntPtr wParam,
             string lParam);
 
-        private bool replyWasVisible;
         private void btnSettings_Click(object sender, EventArgs e)
         {
             if (pnlSettingsView.Visible)
                 return;
-
-            replyWasVisible = pnlReplyPreview.Visible;
 
             pnlChatHeader.Visible = false;
             pnlChatFlow.Visible = false;
@@ -1567,7 +1591,7 @@ namespace ChatClient
             pnlChatFlow.Visible = true;
             pnlInput.Visible = true;
 
-            pnlReplyPreview.Visible = replyWasVisible;
+            pnlReplyPreview.Visible = replyingTo != null;
         }
 
         private void btnBackToChat_Click(object sender, EventArgs e)

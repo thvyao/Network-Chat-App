@@ -54,8 +54,8 @@ namespace ChatClient
             this.pnlSettingsFooter = new System.Windows.Forms.Panel();
             this.pnlSettingsBody = new System.Windows.Forms.Panel();
             this.pnlOptions = new System.Windows.Forms.Panel();
-            this.chkNotificationSound = new System.Windows.Forms.CheckBox();
-            this.chkNotifications = new System.Windows.Forms.CheckBox();
+            this.chkNotificationSound = new SettingsCheckBox();
+            this.chkNotifications = new SettingsCheckBox();
             this.lblOptionsTitle = new System.Windows.Forms.Label();
             this.tblSettingsCards = new System.Windows.Forms.TableLayoutPanel();
             this.pnlAccountInfo = new System.Windows.Forms.Panel();
@@ -1062,8 +1062,8 @@ namespace ChatClient
         private System.Windows.Forms.Label lblAccountStatusCaption;
         private System.Windows.Forms.Label lblAccountStatusValue;
         private System.Windows.Forms.Panel pnlOptions;
-        private System.Windows.Forms.CheckBox chkNotificationSound;
-        private System.Windows.Forms.CheckBox chkNotifications;
+        private SettingsCheckBox chkNotificationSound;
+        private SettingsCheckBox chkNotifications;
         private System.Windows.Forms.Label lblOptionsTitle;
         private System.Windows.Forms.Panel pnlSettingsFooter;
         private System.Windows.Forms.Panel pnlChatActions;
