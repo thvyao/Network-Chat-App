@@ -14,10 +14,16 @@ namespace ChatClient
         private FlowLayoutPanel flowEmojis;
         private Panel pnlCategories;
         private Button activeButton = null;
+        private readonly bool dark;
 
         // Khởi tạo popup bộ chọn biểu tượng cảm xúc.
-        public EmojiPickerForm()
+        public EmojiPickerForm() : this(false)
         {
+        }
+
+        public EmojiPickerForm(bool dark)
+        {
+            this.dark = dark;
             InitializeUI();
         }
 
@@ -45,7 +51,8 @@ namespace ChatClient
             this.ShowInTaskbar = false;
             this.StartPosition = FormStartPosition.Manual;
             this.Size = new Size(350, 300);
-            this.BackColor = Color.White;
+            this.BackColor = dark ? DarkPalette.Canvas : Color.White;
+            if (dark) ForeColor = DarkPalette.Text;
             this.KeyPreview = true;
 
             this.Deactivate += (s, e) => this.Close();
@@ -54,7 +61,7 @@ namespace ChatClient
             {
                 Dock = DockStyle.Top,
                 Height = 36,
-                BackColor = Color.FromArgb(245, 246, 247),
+                BackColor = dark ? DarkPalette.Card : Color.FromArgb(245, 246, 247),
                 Padding = new Padding(10, 0, 8, 0)
             };
 
@@ -62,7 +69,7 @@ namespace ChatClient
             {
                 Text = "Biểu tượng cảm xúc",
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(80, 80, 80),
+                ForeColor = dark ? DarkPalette.Text : Color.FromArgb(80, 80, 80),
                 AutoSize = false,
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft
@@ -75,7 +82,7 @@ namespace ChatClient
                 Dock = DockStyle.Right,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Segoe UI", 9f),
-                ForeColor = Color.FromArgb(120, 120, 120),
+                ForeColor = dark ? DarkPalette.Detail : Color.FromArgb(120, 120, 120),
                 Cursor = Cursors.Hand
             };
             btnClose.FlatAppearance.BorderSize = 0;
@@ -88,7 +95,7 @@ namespace ChatClient
             {
                 Dock = DockStyle.Top,
                 Height = 36,
-                BackColor = Color.FromArgb(240, 242, 245),
+                BackColor = dark ? DarkPalette.Card : Color.FromArgb(240, 242, 245),
                 Padding = new Padding(4, 3, 4, 3)
             };
 
@@ -96,7 +103,7 @@ namespace ChatClient
             {
                 Dock = DockStyle.Fill,
                 AutoScroll = true,
-                BackColor = Color.White,
+                BackColor = this.BackColor,
                 Padding = new Padding(6)
             };
 
@@ -114,7 +121,7 @@ namespace ChatClient
                     Location = new Point(left, 3),
                     FlatStyle = FlatStyle.Flat,
                     BackColor = Color.Transparent,
-                    ForeColor = Color.FromArgb(60, 60, 60),
+                    ForeColor = dark ? DarkPalette.Detail : Color.FromArgb(60, 60, 60),
                     Cursor = Cursors.Hand,
                     Tag = categoryName
                 };
@@ -150,7 +157,7 @@ namespace ChatClient
             }
 
             activeButton = btn;
-            activeButton.BackColor = Color.White;
+            activeButton.BackColor = dark ? DarkPalette.Selection : Color.White;
             activeButton.Font = new Font("Segoe UI Emoji", 8f, FontStyle.Bold);
 
             flowEmojis.SuspendLayout();
@@ -171,7 +178,7 @@ namespace ChatClient
                         Margin = new Padding(2)
                     };
 
-                    lblEmoji.MouseEnter += (s, e) => lblEmoji.BackColor = Color.FromArgb(230, 235, 245);
+                    lblEmoji.MouseEnter += (s, e) => lblEmoji.BackColor = dark ? DarkPalette.Field : Color.FromArgb(230, 235, 245);
                     lblEmoji.MouseLeave += (s, e) => lblEmoji.BackColor = Color.Transparent;
                     
                     lblEmoji.Click += (s, e) =>

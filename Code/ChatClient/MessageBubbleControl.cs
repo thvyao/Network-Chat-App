@@ -8,9 +8,9 @@ namespace ChatClient
 {
     public class MessageBubbleControl : UserControl
     {
-        public DisplayMessage Message { get; private set; } 
+        public DisplayMessage Message { get; private set; }
         public Image AvatarImage { get; private set; }
-        public bool IsOwnMessage => Message != null && Message.IsOwn; 
+        public bool IsOwnMessage => Message != null && Message.IsOwn;
         public event Action<DisplayMessage> OnReplyClicked;
         public event Action<DisplayMessage> OnForwardClicked;
 
@@ -51,7 +51,7 @@ namespace ChatClient
             Invalidate();
         }
         private ContextMenuStrip contextMenu;
-        
+
         public MessageBubbleControl(DisplayMessage message, Image avatar, int initialWidth)
         {
             this.Message = message;
@@ -107,7 +107,7 @@ namespace ChatClient
                 TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl);
         }
         private const TextFormatFlags BodyFlags = TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
-        
+
         private Size MeasureBody(int width)
         {
             if (string.IsNullOrEmpty(Message.Content))
@@ -181,8 +181,8 @@ namespace ChatClient
                 if (repBoxTextW > contentWidth) contentWidth = repBoxTextW;
             }
 
-            int bubbleWidth = Math.Max(32, Math.Min(contentWidth + 2 * padX, maxBubbleWidth));
-            int actualInnerWidth = bubbleWidth - 2 * padX;
+            int actualInnerWidth = Math.Clamp(contentWidth, 1, innerMaxContentWidth);
+            int bubbleWidth = actualInnerWidth + 2 * padX;
 
             // Recalculate heights with actual inner width
             if (hasForward)
@@ -382,7 +382,7 @@ namespace ChatClient
                 g.FillPath(bgBrush, path);
             }
 
-            string sysText =$"[ {Message.Timestamp:HH:mm} ]  {Message.Content}";
+            string sysText = $"[ {Message.Timestamp:HH:mm} ]  {Message.Content}";
 
             TextRenderer.DrawText(g, sysText, SystemFont, systemPillRect, OtherSenderNameColor,
                 TextFormatFlags.HorizontalCenter |
