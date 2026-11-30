@@ -914,6 +914,245 @@ namespace ChatIntegrationTests
                     bubble.Message.Content);
             });
         }
+        
+        // UNIT_UI_01
+        // Kiểm tra Dark Mode, danh mục Emoji và chọn Emoji.
+        [TestMethod]
+        public void UNIT_UI_01_EmojiPicker_DarkModeVaChonEmoji()
+        {
+            RunChatUiOnSta(() =>
+            {
+                using var lightForm = new EmojiPickerForm(false);
+                using var darkForm = new EmojiPickerForm(true);
 
+                // 1. Kiểm tra giao diện sáng và tối
+                Assert.AreEqual(
+                    System.Drawing.Color.White,
+                    lightForm.BackColor);
+
+                Assert.AreNotEqual(
+                    lightForm.BackColor,
+                    darkForm.BackColor);
+
+                var flags =
+                    BindingFlags.Instance |
+                    BindingFlags.NonPublic;
+
+                // 2. Lấy danh mục Emoji
+                var categoryField =
+                    typeof(EmojiPickerForm).GetField(
+                        "pnlCategories", flags);
+
+                Assert.IsNotNull(categoryField);
+
+                var categories =
+                    categoryField.GetValue(darkForm)
+                    as System.Windows.Forms.Panel;
+
+                Assert.IsNotNull(categories);
+
+                System.Windows.Forms.Button gestureTab = null;
+
+                foreach (System.Windows.Forms.Control control
+                    in categories.Controls)
+                {
+                    if (control is System.Windows.Forms.Button button
+                        && button.Tag?.ToString() == "Cử chỉ")
+                    {
+                        gestureTab = button;
+                        break;
+                    }
+                }
+
+                Assert.IsNotNull(
+                    gestureTab,
+                    "Không tìm thấy danh mục Cử chỉ.");
+
+                // 3. Giả lập nhấn danh mục
+                var clickMethod =
+                    typeof(System.Windows.Forms.Control)
+                    .GetMethod(
+                        "OnClick",
+                        BindingFlags.Instance |
+                        BindingFlags.NonPublic);
+
+                Assert.IsNotNull(clickMethod);
+
+                clickMethod.Invoke(
+                    gestureTab,
+                    new object[] { EventArgs.Empty });
+
+                // 4. Lấy danh sách Emoji
+                var emojiField =
+                    typeof(EmojiPickerForm).GetField(
+                        "flowEmojis", flags);
+
+                Assert.IsNotNull(emojiField);
+
+                var emojiPanel =
+                    emojiField.GetValue(darkForm)
+                    as System.Windows.Forms.FlowLayoutPanel;
+
+                Assert.IsNotNull(emojiPanel);
+
+                Assert.IsTrue(
+                    emojiPanel.Controls.Count > 0,
+                    "Danh mục không có Emoji.");
+
+                var firstEmoji =
+                    emojiPanel.Controls[0]
+                    as System.Windows.Forms.Label;
+
+                Assert.IsNotNull(firstEmoji);
+
+                Assert.AreEqual(
+                    EmojiHelper.EmojiCategories["Cử chỉ"][0],
+                    firstEmoji.Text);
+
+                // 5. Kiểm tra sự kiện chọn Emoji
+                string selectedEmoji = null;
+
+                darkForm.OnEmojiSelected += emoji =>
+                {
+                    selectedEmoji = emoji;
+                };
+
+                clickMethod.Invoke(
+                    firstEmoji,
+                    new object[] { EventArgs.Empty });
+
+                Assert.AreEqual(
+                    firstEmoji.Text,
+                    selectedEmoji,
+                    "Emoji được chọn không chính xác.");
+            });
+        }
+
+        // UNIT_UI_02
+        // Kiểm tra Dark Mode và chọn người nhận chuyển tiếp
+        [TestMethod]
+        public void UNIT_UI_02_ForwardForm_DarkModeVaChonNguoiNhan()
+        {
+            RunChatUiOnSta(() =>
+            {
+                // Tạo tin nhắn gốc
+                string originalContent =
+                    "Thong bao hop nhom luc 14h - demo forward";
+
+                var original = new DisplayMessage
+                {
+                    Id = "FORWARD_UI_02",
+                    Sender = "userA",
+                    Content = originalContent,
+                    Timestamp = DateTime.Now
+                };
+
+                // Danh sách người có thể nhận tin
+                var recipients = new List<string>
+                {
+                    "userB",
+                    "userC"
+                };
+
+                using var lightForm =
+                    new ForwardForm(original, recipients, false);
+
+                using var darkForm =
+                    new ForwardForm(original, recipients, true);
+
+                // 1. Kiểm tra Dark Mode
+                Assert.AreEqual(
+                    System.Drawing.Color.White,
+                    lightForm.BackColor);
+
+                Assert.AreNotEqual(
+                    lightForm.BackColor,
+                    darkForm.BackColor);
+
+                // 2. Lấy danh sách người nhận
+                var flags =
+                    BindingFlags.Instance |
+                    BindingFlags.NonPublic;
+
+                var listField = typeof(ForwardForm).GetField(
+                    "lstRecipients", flags);
+
+                Assert.IsNotNull(listField);
+
+                var list = listField.GetValue(darkForm)
+                    as System.Windows.Forms.ListBox;
+
+                Assert.IsNotNull(list);
+
+                Assert.AreEqual(2, list.Items.Count);
+                Assert.IsTrue(list.Items.Contains("userB"));
+                Assert.IsTrue(list.Items.Contains("userC"));
+
+                // 3. Kiểm tra xem trước nội dung tin gốc
+                bool previewFound = false;
+
+                foreach (System.Windows.Forms.Control container
+                    in darkForm.Controls)
+                {
+                    if (container is System.Windows.Forms.Panel)
+                    {
+                        foreach (System.Windows.Forms.Control control
+                            in container.Controls)
+                        {
+                            if (control is System.Windows.Forms.Label label
+                                && label.Text.Contains(originalContent))
+                            {
+                                previewFound = true;
+                            }
+                        }
+                    }
+                }
+
+                Assert.IsTrue(
+                    previewFound,
+                    "Không tìm thấy nội dung tin nhắn gốc.");
+
+                // 4. Chọn userC làm người nhận
+                list.SelectedItem = "userC";
+
+                Assert.AreEqual(
+                    "userC",
+                    list.SelectedItem as string);
+
+                // 5. Giả lập nhấn nút Chuyển tiếp
+                var buttonField = typeof(ForwardForm).GetField(
+                    "btnOk", flags);
+
+                Assert.IsNotNull(buttonField);
+
+                var button = buttonField.GetValue(darkForm)
+                    as System.Windows.Forms.Button;
+
+                Assert.IsNotNull(button);
+
+                var clickMethod =
+                    typeof(System.Windows.Forms.Control).GetMethod(
+                        "OnClick",
+                        BindingFlags.Instance |
+                        BindingFlags.NonPublic);
+
+                Assert.IsNotNull(clickMethod);
+
+                clickMethod.Invoke(
+                    button,
+                    new object[] { EventArgs.Empty });
+
+                // 6. Kiểm tra người nhận đã được lưu
+                Assert.AreEqual(
+                    "userC",
+                    darkForm.SelectedRecipient,
+                    "Hệ thống chọn sai người nhận.");
+
+                // 7. Nội dung tin gốc không bị thay đổi
+                Assert.AreEqual(
+                    originalContent,
+                    original.Content);
+            });
+        }
     }
 }
