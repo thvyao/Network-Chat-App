@@ -25,4 +25,4 @@ Bước 2: Chuột phải vào project Server -> Set as Startup Project -> Bấm
 
 Bước 3: Chuột phải vào project Client -> Set as Startup Project -> Bấm Run.
 
-Link video demo: Sẽ cập nhật sau khi làm xong.
+Link video demo: https://youtu.be/XiMh882Xbdc?si=bcPdxw0wpKNpfGeZ
